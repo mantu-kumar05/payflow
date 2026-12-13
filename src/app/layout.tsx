@@ -14,23 +14,39 @@ export default function RootLayout({
   const router = useRouter();
   const [checked, setChecked] = useState(false);
 
-  const isLoginPage = pathname === "/login";
+  // Public pages render without the app chrome and without a session.
+  const isPublicPage = ["/login", "/signup", "/forgot-password"].includes(pathname);
 
   useEffect(() => {
-    const loggedIn = localStorage.getItem("payflow_logged_in");
+    let cancelled = false;
 
-    if (!isLoginPage && loggedIn !== "true") {
-      router.replace("/login");
-      return;
-    }
+    // The session lives in an httpOnly cookie; the server is the source of truth.
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then((res) => {
+        if (cancelled) return;
 
-    if (isLoginPage && loggedIn === "true") {
-      router.replace("/");
-      return;
-    }
+        if (!res.ok && !isPublicPage) {
+          router.replace("/login");
+          return;
+        }
 
-    setChecked(true);
-  }, [isLoginPage, router]);
+        if (res.ok && (pathname === "/login" || pathname === "/signup")) {
+          router.replace("/");
+          return;
+        }
+
+        setChecked(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        if (isPublicPage) setChecked(true);
+        else router.replace("/login");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, isPublicPage, router]);
 
   if (!checked) {
     return (
@@ -40,7 +56,7 @@ export default function RootLayout({
     );
   }
 
-  if (isLoginPage) {
+  if (isPublicPage) {
     return (
       <html lang="en">
         <body className="bg-zinc-50 text-zinc-900">{children}</body>

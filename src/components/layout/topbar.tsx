@@ -10,15 +10,17 @@ export default function Topbar() {
   const [email, setEmail] = useState("");
 
   useEffect(() => {
-    const user = localStorage.getItem("payflow_user");
-
-    if (user) {
-      setEmail(user);
-    }
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user?.email) setEmail(data.user.email);
+      })
+      .catch(() => {});
   }, []);
 
-  function logout() {
-    localStorage.removeItem("payflow_logged_in");
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+
     localStorage.removeItem("payflow_user");
     localStorage.removeItem("payflow_name");
 

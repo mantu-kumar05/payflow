@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { api, errorMessage } from "@/lib/client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -12,7 +13,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleLogin(e: FormEvent) {
+  async function handleLogin(e: FormEvent) {
     e.preventDefault();
     setError("");
 
@@ -23,10 +24,20 @@ export default function LoginPage() {
 
     setLoading(true);
 
-    localStorage.setItem("payflow_logged_in", "true");
-    localStorage.setItem("payflow_user", email.trim());
+    try {
+      const { user } = await api<{ user: { email: string; name: string } }>("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
 
-    router.replace("/");
+      localStorage.setItem("payflow_user", user.email);
+      localStorage.setItem("payflow_name", user.name);
+
+      router.replace("/");
+    } catch (err) {
+      setError(errorMessage(err, "Could not sign in."));
+      setLoading(false);
+    }
   }
 
   return (
@@ -100,6 +111,17 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
+
+        <button
+          type="button"
+          onClick={() => {
+            setEmail("demo@payflow.dev");
+            setPassword("demo1234");
+          }}
+          className="mt-3 w-full rounded-lg border px-4 py-2.5 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50"
+        >
+          Use demo account
+        </button>
 
         <div className="my-6 flex items-center gap-3">
           <div className="h-px flex-1 bg-zinc-200" />

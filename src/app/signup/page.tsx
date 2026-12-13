@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { api, errorMessage } from "@/lib/client";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleSignup(e: FormEvent) {
+  async function handleSignup(e: FormEvent) {
     e.preventDefault();
     setError("");
 
@@ -23,8 +24,8 @@ export default function SignupPage() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
 
@@ -35,11 +36,20 @@ export default function SignupPage() {
 
     setLoading(true);
 
-    localStorage.setItem("payflow_logged_in", "true");
-    localStorage.setItem("payflow_user", email.trim());
-    localStorage.setItem("payflow_name", name.trim());
+    try {
+      const { user } = await api<{ user: { email: string; name: string } }>("/api/auth/signup", {
+        method: "POST",
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+      });
 
-    router.replace("/");
+      localStorage.setItem("payflow_user", user.email);
+      localStorage.setItem("payflow_name", user.name);
+
+      router.replace("/");
+    } catch (err) {
+      setError(errorMessage(err, "Could not create account."));
+      setLoading(false);
+    }
   }
 
   return (
@@ -99,7 +109,7 @@ export default function SignupPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               autoComplete="new-password"
               className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#635bff] focus:ring-2 focus:ring-[#635bff]/10"
             />
