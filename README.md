@@ -26,6 +26,14 @@ PayFlow is a payment operations dashboard backed by a real API and database. It 
 - 32 automated tests (state machine, ledger, idempotency races, webhooks, rate limiting, LLM failures and prompt injection)
 - GitHub Actions CI runs tests and a production build on every push
 
+## Screenshots
+
+| AI search | AI failure explainer |
+|---|---|
+| ![AI search turning "failed payments over 100" into filters](docs/payflow-ai-search.png) | ![Failure explanation with a policy-enforced safe action](docs/payflow-ai-explain.png) |
+
+The explainer on a `processor_timeout` always recommends checking the processor before retrying, because a timeout means the outcome is unknown and a blind retry could charge the customer twice. That action comes from policy, not from the model.
+
 ## Architecture
 
 ```
